@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "有可用的更新",
     "mod.stepup.updateTooltip": "點擊此處以訪問官網下載更新",
     "key.categories.stepup": "StepUp",
+    "key.category.stepup.stepup": "StepUp",
     "key.stepup.toggle": "切換",
     "mod.stepup.config.default": "加入新伺服器時的默認設定",
     "mod.stepup.config.dostepup": "§aStepUp 已啟用",

@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "利用可能な更新があります",
     "mod.stepup.updateTooltip": "公式ウェブサイトから更新するにはここをクリック",
     "key.categories.stepup": "StepUp",
+    "key.category.stepup.stepup": "StepUp",
     "key.stepup.toggle": "モード切替え",
     "mod.stepup.config.default": "新しいサーバーでのデフォルト",
     "mod.stepup.config.dostepup": "§aStepUp は有効です",

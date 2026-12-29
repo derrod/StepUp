@@ -1,79 +1,61 @@
-buildscript {
-    dependencies {
-        classpath 'de.guntram.mcmod:crowdin-translate:1.4+1.19.3'
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
+}
+
+repositories {
+    maven {
+        url = "https://maven.fabricmc.net/"
     }
-    repositories {
-        maven {
-            name = 'CrowdinTranslate source'
-            url = "https://minecraft.guntram.de/maven/"
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Terraformers"
+                url = "https://maven.terraformersmc.com/releases/"
+            }
+        }
+        filter {
+            includeGroup "com.terraformersmc"
         }
     }
 }
 
-plugins {
-	id 'fabric-loom' version '1.6-SNAPSHOT'
-}
-
-apply plugin: 'de.guntram.mcmod.crowdin-translate'
-crowdintranslate.crowdinProjectName = 'stepup'
-
-repositories {
-	maven {
-		url = "file:/tmp/mymavenrepo/"
-	}
-	maven {
-		url = "https://maven.fabricmc.net/"
-	}
-	maven {
-		url = "https://minecraft.guntram.de/maven/"
-	}
-	maven {
-		url = "https://maven.terraformersmc.com/releases/"
-	}
-    maven { url "https://maven.shedaniel.me/" }
-}
-
-sourceCompatibility = 21
-targetCompatibility = 21
-
 ext.Versions = new Properties()
-Versions.load(file("Versionfiles/mcversion-1.21.0.properties").newReader())
+Versions.load(file("Versionfiles/mcversion-26.4.1.properties").newReader())
 
-archivesBaseName = "stepup"
-ext.projectVersion = "1.4"
+base {
+    archivesName = "stepup"
+}
 
+ext.projectVersion = "1.5"
 version = "${Versions['minecraft_version']}-fabric${Versions['fabric_versiononly']}-${project.projectVersion}"
 
-loom {
-    mixin.defaultRefmapName = "StepUp-refmap.json";
+dependencies {
+    minecraft "com.mojang:minecraft:${Versions['minecraft_version']}"
+    implementation "net.fabricmc:fabric-loader:${Versions['loader_version']}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${Versions['fabric_version']}"
+    implementation "com.terraformersmc:modmenu:${Versions['modmenu_version']}"
 }
 
 processResources {
-    inputs.property "version", project.version
+    def modVersion = project.version
+    inputs.property "version", modVersion
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": modVersion
     }
 }
 
-dependencies {
-    minecraft  "com.mojang:minecraft:${Versions['minecraft_version']}"
-    mappings   "net.fabricmc:yarn:${Versions['yarn_mappings']}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${Versions['loader_version']}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${Versions['fabric_version']}"
-    modImplementation "com.terraformersmc:modmenu:${Versions['modmenu_version']}"
-    modImplementation "de.guntram.mcmod:GBfabrictools:${Versions['gbfabrictools_version']}"
-    include    "de.guntram.mcmod:GBfabrictools:${Versions['gbfabrictools_version']}"
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
 }
 
 java {
-	withSourcesJar()
+    withSourcesJar()
+
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
-	from "LICENSE"
-}
-
-build {
-        dependsOn downloadTranslations
+    from "LICENSE"
 }

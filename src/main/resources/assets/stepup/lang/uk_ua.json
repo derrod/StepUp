@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "Доступне оновлення",
     "mod.stepup.updateTooltip": "Натисніть тут, щоб оновити з офіційного сайту",
     "key.categories.stepup": "Активізувати (StepUp)",
+    "key.category.stepup.stepup": "Активізувати (StepUp)",
     "key.stepup.toggle": "Переключити",
     "mod.stepup.config.default": "За замовчуванням на нових серверах",
     "mod.stepup.config.dostepup": "§aStepUp увімкнено",

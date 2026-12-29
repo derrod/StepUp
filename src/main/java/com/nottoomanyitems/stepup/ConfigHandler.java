@@ -1,73 +1,184 @@
 package com.nottoomanyitems.stepup;
 
-import de.guntram.mcmod.fabrictools.ConfigChangedEvent;
-import de.guntram.mcmod.fabrictools.Configuration;
-import de.guntram.mcmod.fabrictools.ModConfigurationHandler;
-import java.io.File;
-import java.util.List;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonSyntaxException;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
 
-public class ConfigHandler implements ModConfigurationHandler {
-    public static Configuration config;
-    public static final String[] stepupKeys = {
+public final class ConfigHandler {
+    public static final String DEFAULT_KEY = "mod.stepup.config.default";
+    public static final String[] STEPUP_KEYS = {
         "mod.stepup.config.dostepup",
         "mod.stepup.config.nostepup",
         "mod.stepup.config.vanillajump"
     };
 
-    public static void load(File file) {
-        config = new Configuration(file);
-        
-        // make sure a default entry exists
-        getDefaultConfigValue();
-        // Port old config format, which used ints, to the new selection list format
-        boolean needToSave = false;
-        List<String> presentServers = config.getKeys();
-        for (String serverName: presentServers) {
-            if (!config.isSelectList(serverName)) {
-                int oldValue = (int) (double) config.getValue(serverName);
-                config.getSelection(serverName, Configuration.CATEGORY_CLIENT, oldValue, stepupKeys, "mod.stepup.config.tt.onthisserver");
-                needToSave = true;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static Path configPath;
+    private static int defaultMode = 0;
+    private static final Map<String, Integer> serverModes = new TreeMap<>();
+    private static boolean dirty = false;
+
+    private ConfigHandler() {
+    }
+
+    public static void load(Path path) {
+        configPath = path;
+        defaultMode = 0;
+        serverModes.clear();
+        dirty = false;
+
+        if (Files.exists(path)) {
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                JsonElement root = JsonParser.parseReader(reader);
+                if (root != null && root.isJsonObject()) {
+                    parseConfigObject(root.getAsJsonObject());
+                }
+            } catch (IOException | JsonSyntaxException ex) {
+                Main.LOGGER.error("Failed to read config file {}, using defaults", path, ex);
+            }
+        } else {
+            dirty = true;
+        }
+
+        if (dirty) {
+            save();
+        }
+    }
+
+    private static void parseConfigObject(JsonObject root) {
+        for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
+            String key = entry.getKey();
+            Integer value = extractModeValue(entry.getValue());
+            if (value == null) {
+                continue;
+            }
+            int clamped = normalizeMode(value);
+            if (clamped != value || entry.getValue().isJsonObject()) {
+                // Migrate legacy GBfabrictools object entries or invalid values
+                dirty = true;
+            }
+            if (DEFAULT_KEY.equals(key)) {
+                defaultMode = clamped;
+            } else {
+                serverModes.put(key, clamped);
             }
         }
-        if (needToSave) {
-            config.save();
+    }
+
+    private static Integer extractModeValue(JsonElement element) {
+        if (element == null || element.isJsonNull()) {
+            return null;
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+            return element.getAsInt();
+        }
+        if (element.isJsonObject()) {
+            JsonElement nested = element.getAsJsonObject().get("value");
+            if (nested != null && nested.isJsonPrimitive() && nested.getAsJsonPrimitive().isNumber()) {
+                return nested.getAsInt();
+            }
+        }
+        return null;
+    }
+
+    private static int normalizeMode(int mode) {
+        if (mode < 0 || mode >= STEPUP_KEYS.length) {
+            return 0;
+        }
+        return mode;
+    }
+
+    public static void save() {
+        if (configPath == null) {
+            return;
+        }
+        try {
+            Path parent = configPath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Map<String, Integer> output = new LinkedHashMap<>();
+            output.put(DEFAULT_KEY, defaultMode);
+            output.putAll(serverModes);
+            try (Writer writer = Files.newBufferedWriter(configPath, StandardCharsets.UTF_8)) {
+                GSON.toJson(output, writer);
+            }
+            dirty = false;
+        } catch (IOException ex) {
+            Main.LOGGER.error("Failed to save config file {}", configPath, ex);
         }
     }
 
     public static void reloadConfig() {
-        if (config.hasChanged()) {
-            config.save();
+        if (dirty) {
+            save();
         }
     }
 
     public static void loadConfigForServer(String serverName) {
-        int defaultState;
-        defaultState = getDefaultConfigValue();
-    	StepChanger.autoJumpState = config.getSelection(serverName,
-                Configuration.CATEGORY_CLIENT, defaultState, stepupKeys, "mod.stepup.config.tt.onthisserver");
-        System.out.println("setting state on "+serverName+" to "+StepChanger.autoJumpState);
-        ConfigHandler.reloadConfig();
+        if (serverName == null) {
+            StepChanger.autoJumpState = defaultMode;
+            return;
+        }
+        Integer saved = serverModes.get(serverName);
+        if (saved == null) {
+            saved = defaultMode;
+            serverModes.put(serverName, saved);
+            dirty = true;
+        }
+        StepChanger.autoJumpState = saved;
+        Main.LOGGER.info("Setting StepUp state on {} to {}", serverName, StepChanger.autoJumpState);
+        reloadConfig();
     }
-    
+
     public static int getDefaultConfigValue() {
-        return config.getSelection("mod.stepup.config.default", Configuration.CATEGORY_CLIENT, 0, stepupKeys, "");
+        return defaultMode;
     }
 
-    public static void changeConfig() {
-        config.setValue(StepChanger.serverName, StepChanger.autoJumpState);
-        ConfigHandler.reloadConfig();
-    }
-
-    @Override
-    public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-        if (event.getModID().equals("stepup")) {
-            ConfigHandler.reloadConfig();
+    public static void setDefaultConfigValue(int mode) {
+        int normalized = normalizeMode(mode);
+        if (defaultMode != normalized) {
+            defaultMode = normalized;
+            dirty = true;
         }
     }
 
-    @Override
-    public Configuration getConfig() {
-        return config;
+    public static Map<String, Integer> getServerModes() {
+        return Collections.unmodifiableMap(serverModes);
+    }
+
+    public static void setServerMode(String serverName, int mode) {
+        if (serverName == null) {
+            return;
+        }
+        int normalized = normalizeMode(mode);
+        Integer previous = serverModes.put(serverName, normalized);
+        if (previous == null || previous != normalized) {
+            dirty = true;
+        }
+        if (serverName.equals(StepChanger.serverName)) {
+            StepChanger.autoJumpState = normalized;
+        }
+    }
+
+    public static void changeConfig() {
+        if (StepChanger.serverName != null) {
+            setServerMode(StepChanger.serverName, StepChanger.autoJumpState);
+            reloadConfig();
+        }
     }
 }
-

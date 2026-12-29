@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "现有可用的更新",
     "mod.stepup.updateTooltip": "点击此处以访问官网下载更新",
     "key.categories.stepup": "抬步 (StepUp)",
+    "key.category.stepup.stepup": "抬步 (StepUp)",
     "key.stepup.toggle": "切换模式",
     "mod.stepup.config.default": "加入新服务器时默认设置",
     "mod.stepup.config.dostepup": "自动跳跃已启用",

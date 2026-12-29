@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "Update verfügbar",
     "mod.stepup.updateTooltip": "Hier klicken, um von der offiziellen Webseite zu aktualisieren",
     "key.categories.stepup": "StepUp",
+    "key.category.stepup.stepup": "StepUp",
     "key.stepup.toggle": "Umschalten",
     "mod.stepup.config.default": "Standard für neue Server",
     "mod.stepup.config.dostepup": "§aStepUp aktiviert",

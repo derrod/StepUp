@@ -6,6 +6,7 @@
     "mod.stepup.updateAvailable": "Güncelleme Mevcut",
     "mod.stepup.updateTooltip": "Resmi siteden güncellemek için buraya tıklayın",
     "key.categories.stepup": "YüksekAdım",
+    "key.category.stepup.stepup": "YüksekAdım",
     "key.stepup.toggle": "Aç/Kapat",
     "mod.stepup.config.default": "Yeni sunucularda varsayılan olarak aç",
     "mod.stepup.config.dostepup": "§aAdımAt etkinleştirildi",
